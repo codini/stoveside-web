@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stoveside — a kitchen assistant for your family's group chat</title>
+<meta name="description" content="Stoveside keeps track of what's in your kitchen and has an answer when someone asks, &quot;what's for dinner?&quot;">
+
+<!-- Social preview -->
+<meta property="og:title" content="Stoveside — eat in tonight, without the 6pm scramble">
+<meta property="og:description" content="A kitchen assistant for your family's group chat. It knows your kitchen and answers the 6pm question.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;1,6..12,400;1,6..12,600&display=swap" rel="stylesheet">
+
+<style>
+  :root { --ink:#3d2b22; --cream:#faf6ef; --orange:#d8622b; --muted:#5f5147; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--cream); color: var(--ink);
+    font-family: 'Nunito Sans', sans-serif; -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--ink); }
+  a:hover { color: var(--orange); }
+  .baloo { font-family: 'Baloo 2', sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+
+  @keyframes ss-rise {
+    0%   { transform: translate(0,14px) scale(.55); opacity: 0; }
+    30%  { opacity: 1; }
+    70%  { transform: translate(-8px,-16px) scale(1); opacity: 1; }
+    100% { transform: translate(-10px,-26px) scale(1.02); opacity: 0; }
+  }
+
+  /* NAV */
+  .nav { padding: 22px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-link { font-size: 15px; font-weight: 600; text-decoration: none; }
+  .btn-pill {
+    font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15px;
+    padding: 10px 22px; border-radius: 99px; background: var(--ink);
+    color: var(--cream); text-decoration: none; transition: background .15s;
+  }
+  .btn-pill:hover { background: #241811; color: var(--cream); }
+
+  /* HERO */
+  .hero {
+    padding: 56px 32px 80px; display: grid;
+    grid-template-columns: 1.1fr minmax(0,.9fr); gap: 40px; align-items: center;
+  }
+  .hero-copy { display: flex; flex-direction: column; gap: 24px; }
+  .eyebrow { font-size: 13.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #a05c2e; }
+  h1 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 58px; line-height: 1.04; letter-spacing: -1.5px; margin: 0; text-wrap: pretty; }
+  .lede { margin: 0; font-size: 18.5px; line-height: 1.6; color: var(--muted); max-width: 480px; text-wrap: pretty; }
+  .fineprint { margin: 0; font-size: 13px; line-height: 1.5; color: #8a7a6d; font-style: italic; max-width: 420px; }
+
+  /* Signup form */
+  .signup {
+    display: flex; gap: 10px; align-items: center; background: #fff;
+    border: 1.5px solid rgba(61,43,34,.18); border-radius: 99px;
+    padding: 6px 6px 6px 22px; max-width: 440px;
+  }
+  .signup input {
+    flex: 1; font-family: 'Nunito Sans', sans-serif; font-size: 15.5px;
+    border: none; outline: none; background: transparent; color: var(--ink); min-width: 0;
+  }
+  .signup button {
+    font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15.5px;
+    padding: 11px 24px; border-radius: 99px; border: none; background: var(--ink);
+    color: var(--cream); cursor: pointer; flex: none; transition: background .15s;
+  }
+  .signup button:hover { background: #241811; }
+  .signup button:disabled { opacity: .7; cursor: default; }
+  .signup.on-dark { background: var(--cream); }
+  .signup.on-dark button { background: var(--orange); }
+  .signup.on-dark button:hover { background: #c05221; }
+  .form-done { margin: 0; font-size: 16px; line-height: 1.5; font-weight: 600; }
+
+  /* PHONE */
+  .phone-col { display: flex; justify-content: center; min-width: 0; }
+  .phone {
+    width: min(360px, 100%); border-radius: 48px; overflow: hidden; position: relative;
+    background: #F2F2F7; box-shadow: 0 40px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.12);
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 112px; height: 33px; border-radius: 24px; background: #000; z-index: 50; }
+  .statusbar { display: flex; align-items: center; justify-content: space-between; padding: 18px 26px 6px; position: relative; z-index: 10; }
+  .statusbar .time { font-weight: 600; font-size: 15px; color: #000; }
+  .statusbar .icons { display: flex; align-items: center; gap: 6px; }
+  .navbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 0; }
+  .glass-pill { width: 40px; height: 40px; border-radius: 99px; background: rgba(255,255,255,0.6); box-shadow: 0 1px 3px rgba(0,0,0,0.07); display: flex; align-items: center; justify-content: center; }
+  .navtitle { padding: 8px 18px 4px; font-size: 26px; font-weight: 700; letter-spacing: 0.2px; color: #000; }
+  .home-indicator { display: flex; justify-content: center; padding: 8px 0 10px; }
+  .home-indicator span { width: 128px; height: 5px; border-radius: 100px; background: rgba(0,0,0,0.25); }
+  .thread { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; background: var(--cream); }
+  .bubble-me { align-self: flex-end; max-width: 82%; background: var(--ink); color: var(--cream); padding: 9px 14px; border-radius: 15px 15px 4px 15px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; line-height: 1.45; }
+  .bubble-row { align-self: flex-start; max-width: 86%; display: flex; gap: 7px; align-items: flex-end; }
+  .bubble-them { background: #fff; border: 1px solid rgba(61,43,34,.1); padding: 9px 14px; border-radius: 15px 15px 15px 4px; font-family: 'Nunito Sans', sans-serif; font-size: 14px; line-height: 1.5; color: var(--ink); }
+  .avatar { width: 24px; height: 24px; border-radius: 7px; background: var(--ink); flex: none; display: flex; align-items: center; justify-content: center; }
+  .card { align-self: flex-start; max-width: 86%; margin-left: 31px; background: #fff; border: 1px solid rgba(61,43,34,.1); border-radius: 15px; overflow: hidden; font-family: 'Nunito Sans', sans-serif; color: var(--ink); }
+  .card-row { display: flex; gap: 10px; align-items: center; padding: 10px 14px; }
+  .card-row.divide { border-bottom: 1px solid rgba(61,43,34,.08); }
+  .card-num { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 15px; color: var(--orange); flex: none; }
+  .card-text { font-size: 13.5px; line-height: 1.4; }
+  .card-meta { color: #8a7a6d; font-size: 12.5px; }
+
+  /* PROBLEM */
+  .problem { background: var(--ink); padding: 88px 32px; }
+  .problem-inner { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; }
+  .problem p { margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 38px; line-height: 1.2; letter-spacing: -0.5px; color: var(--cream); text-wrap: pretty; }
+
+  /* HOW */
+  .section-how { padding: 96px 32px 40px; display: flex; flex-direction: column; gap: 44px; }
+  h2.centered { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -1px; margin: 0; text-align: center; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .step { background: #fff; border: 1px solid rgba(61,43,34,.1); border-radius: 18px; padding: 32px 28px; display: flex; flex-direction: column; gap: 14px; }
+  .step-num { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 16px; color: var(--cream); background: var(--orange); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .step h3 { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; margin: 0; letter-spacing: -0.3px; }
+  .step p { margin: 0; font-size: 15.5px; line-height: 1.65; color: var(--muted); }
+
+  /* VALUES */
+  .section-values { padding: 72px 32px; display: flex; flex-direction: column; gap: 40px; }
+  h2.values-title { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; letter-spacing: -0.8px; margin: 0; text-align: center; text-wrap: pretty; }
+  .values { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .value { display: flex; flex-direction: column; gap: 10px; padding: 26px 24px; border-radius: 16px; }
+  .value span { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; }
+  .value p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+
+  /* CTA */
+  .section-cta { padding: 56px 32px 104px; }
+  .cta-box { background: var(--ink); border-radius: 24px; padding: 72px 48px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+  .cta-box h2 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px; letter-spacing: -1px; margin: 0; color: var(--cream); }
+  .cta-box .sub { margin: 0; font-size: 17px; line-height: 1.6; color: #cbb9a8; }
+
+  /* FOOTER */
+  footer { border-top: 1px solid rgba(61,43,34,.1); }
+  .footer-top { padding: 36px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .footer-brand { display: flex; align-items: center; gap: 10px; }
+  .footer-links { display: flex; gap: 22px; align-items: center; font-size: 14px; }
+  .footer-links a { text-decoration: none; font-weight: 600; }
+  .footer-note { padding: 0 32px 28px; font-size: 13px; font-style: italic; color: #8a7a6d; }
+
+  /* Logo mark */
+  .mark { position: relative; flex: none; display: block; }
+  .mark .body { position: absolute; inset: 0; background: var(--ink); }
+  .mark .foot { position: absolute; background: var(--ink); }
+  .mark .plate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .mark .bar { border-radius: 3px; background: var(--orange); }
+  .mark .pot { background: var(--orange); }
+
+  /* Steam gesture */
+  .gesture { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; }
+  .gesture .steam { position: absolute; left: -12px; top: -26px; width: 30px; height: 21px; background: #e9b44c; border-radius: 9px 9px 9px 2px; animation: ss-rise 2.6s ease-in-out infinite; }
+  .gesture .steam::after { content: ""; position: absolute; left: 5px; bottom: -5px; width: 8px; height: 8px; background: #e9b44c; border-radius: 0 0 0 6px; transform: skewX(-12deg); }
+  .gesture .rim { width: 38px; height: 7px; border-radius: 7px; background: var(--orange); }
+  .gesture .bowl { width: 52px; height: 28px; background: var(--cream); border-radius: 5px 5px 17px 17px; margin-top: 3px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 32px; }
+    .phone-col { order: -1; }
+    .values { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 720px) {
+    .nav-links { gap: 16px; }
+    .nav-link { display: none; }
+    h1 { font-size: 44px; }
+    .steps { grid-template-columns: 1fr; }
+    .problem p { font-size: 30px; }
+    h2.centered { font-size: 32px; }
+    .cta-box { padding: 52px 26px; }
+    .cta-box h2 { font-size: 34px; }
+  }
+  @media (max-width: 440px) {
+    .nav, .hero, .section-how, .section-values, .section-cta { padding-left: 18px; padding-right: 18px; }
+    .problem { padding-left: 18px; padding-right: 18px; }
+    .values { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="wrap nav">
+  <a href="#" style="display:flex;align-items:center;gap:10px;text-decoration:none">
+    <span class="mark" style="width:32px;height:28px">
+      <span class="body" style="border-radius:10px"></span>
+      <span class="foot" style="left:7px;bottom:-5px;width:9px;height:9px;border-radius:0 0 0 7px;transform:skewX(-12deg)"></span>
+      <span class="plate" style="gap:2px">
+        <span class="bar" style="width:12px;height:3px"></span>
+        <span class="pot" style="width:16px;height:8px;border-radius:1px 1px 6px 6px"></span>
+      </span>
+    </span>
+    <span class="baloo" style="font-weight:700;font-size:24px;letter-spacing:-0.5px;line-height:1">stoveside</span>
+  </a>
+  <div class="nav-links">
+    <a href="#how" class="nav-link">How it works</a>
+    <a href="#values" class="nav-link">Our values</a>
+    <a href="#invite" class="btn-pill">Request an invite</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="wrap hero">
+  <div class="hero-copy">
+    <span class="eyebrow">A kitchen assistant for your family's group chat</span>
+    <h1>Eat in tonight — without the <span style="color:var(--orange)">6pm scramble</span>.</h1>
+    <p class="lede">It keeps track of what's in your kitchen and has an answer when someone asks, "what's for dinner?"</p>
+    <form class="signup invite-form" data-source="hero" novalidate>
+      <input type="email" name="email" placeholder="you@email.com" autocomplete="email" required>
+      <button type="submit">Request an invite</button>
+    </form>
+    <p class="fineprint">In private beta with a small group of families. We'll email when a spot opens — no spam, just dinner.</p>
+  </div>
+
+  <div class="phone-col">
+    <div class="phone" role="img" aria-label="A phone showing a family group chat where Stoveside suggests a sheet-pan chicken dinner from what's already in the kitchen">
+      <div class="island"></div>
+      <div class="statusbar">
+        <span class="time">9:41</span>
+        <span class="icons">
+          <svg width="18" height="12" viewBox="0 0 19 12" aria-hidden="true"><rect x="0" y="7.5" width="3.2" height="4.5" rx="0.7" fill="#000"/><rect x="4.8" y="5" width="3.2" height="7" rx="0.7" fill="#000"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="0.7" fill="#000"/><rect x="14.4" y="0" width="3.2" height="12" rx="0.7" fill="#000"/></svg>
+          <svg width="16" height="12" viewBox="0 0 17 12" aria-hidden="true"><path d="M8.5 3.2C10.8 3.2 12.9 4.1 14.4 5.6L15.5 4.5C13.7 2.7 11.2 1.5 8.5 1.5C5.8 1.5 3.3 2.7 1.5 4.5L2.6 5.6C4.1 4.1 6.2 3.2 8.5 3.2Z" fill="#000"/><path d="M8.5 6.8C9.9 6.8 11.1 7.3 12 8.2L13.1 7.1C11.8 5.9 10.2 5.1 8.5 5.1C6.8 5.1 5.2 5.9 3.9 7.1L5 8.2C5.9 7.3 7.1 6.8 8.5 6.8Z" fill="#000"/><circle cx="8.5" cy="10.5" r="1.5" fill="#000"/></svg>
+          <svg width="26" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" stroke="#000" stroke-opacity="0.35" fill="none"/><rect x="2" y="2" width="20" height="9" rx="2" fill="#000"/><path d="M25 4.5V8.5C25.8 8.2 26.5 7.2 26.5 6.5C26.5 5.8 25.8 4.8 25 4.5Z" fill="#000" fill-opacity="0.4"/></svg>
+        </span>
+      </div>
+      <div class="navbar">
+        <span class="glass-pill"><svg width="11" height="18" viewBox="0 0 12 20" fill="none" aria-hidden="true"><path d="M10 2L2 10l8 8" stroke="#404040" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="glass-pill"><svg width="20" height="6" viewBox="0 0 22 6" aria-hidden="true"><circle cx="3" cy="3" r="2.5" fill="#404040"/><circle cx="11" cy="3" r="2.5" fill="#404040"/><circle cx="19" cy="3" r="2.5" fill="#404040"/></svg></span>
+      </div>
+      <div class="navtitle">Family dinner 🍴</div>
+
+      <div class="thread">
+        <div class="bubble-me">What can I make tonight? Kids are getting hangry.</div>
+        <div class="bubble-row">
+          <span class="avatar">
+            <span class="mark" style="width:14px;height:12px">
+              <span class="body" style="background:var(--cream);border-radius:4px"></span>
+              <span class="foot" style="background:var(--cream);left:3px;bottom:-2px;width:3.5px;height:3.5px;border-radius:0 0 0 3px;transform:skewX(-12deg)"></span>
+            </span>
+          </span>
+          <div class="bubble-them">You've got chicken thighs from Tuesday and half a bag of spinach that's on its way out. Two ideas:</div>
+        </div>
+        <div class="card">
+          <div class="card-row divide">
+            <span class="card-num">1</span>
+            <span class="card-text"><strong>Sheet-pan chicken &amp; spinach</strong><br><span class="card-meta">25 min · nothing to buy</span></span>
+          </div>
+          <div class="card-row">
+            <span class="card-num">2</span>
+            <span class="card-text"><strong>Creamy chicken &amp; spinach pasta</strong><br><span class="card-meta">30 min · uses the cream too</span></span>
+          </div>
+        </div>
+        <div class="bubble-me">Sheet-pan please</div>
+        <div class="bubble-row">
+          <span class="avatar">
+            <span class="mark" style="width:14px;height:12px">
+              <span class="body" style="background:var(--cream);border-radius:4px"></span>
+              <span class="foot" style="background:var(--cream);left:3px;bottom:-2px;width:3.5px;height:3.5px;border-radius:0 0 0 3px;transform:skewX(-12deg)"></span>
+            </span>
+          </span>
+          <div class="bubble-them">On it — you've got everything already. Nothing to buy. Recipe below — dinner in 25. 🍳</div>
+        </div>
+      </div>
+      <div class="home-indicator"><span></span></div>
+    </div>
+  </div>
+</header>
+
+<!-- PROBLEM -->
+<section class="problem">
+  <div class="problem-inner">
+    <span class="gesture">
+      <span class="steam"></span>
+      <span class="rim"></span>
+      <span class="bowl"></span>
+    </span>
+    <p>You solved dinner yesterday.<br><span style="color:#e9b44c">Congratulations: it's back.</span></p>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="wrap section-how">
+  <h2 class="centered">How it works</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="step-num">1</span>
+      <h3>It knows your kitchen</h3>
+      <p>Snap a receipt or just tell it what you bought. It keeps a live picture of the kitchen — including the yogurt hiding behind the pickles.</p>
+    </div>
+    <div class="step">
+      <span class="step-num">2</span>
+      <h3>It answers the 6pm question</h3>
+      <p>Dinner ideas from what's actually in there. Never a recipe that starts with "first, buy 14 things."</p>
+    </div>
+    <div class="step">
+      <span class="step-num">3</span>
+      <h3>Everyone gets to ask</h3>
+      <p>It lives in your family's group chat, so anyone can check the list or ask what's cooking — the "what's for dinner?" texts go to Stoveside, not to you.</p>
+    </div>
+  </div>
+</section>
+
+<!-- VALUES -->
+<section id="values" class="wrap section-values">
+  <h2 class="values-title">Built around what makes dinner work.</h2>
+  <div class="values">
+    <div class="value" style="background:rgba(216,98,43,.07)">
+      <span style="color:#a94a1e">Simple</span>
+      <p>Less to keep in your head. More room for literally anything else.</p>
+    </div>
+    <div class="value" style="background:rgba(233,180,76,.14)">
+      <span style="color:#8a6314">Healthy</span>
+      <p>Homemade wins when it's the easy option. So we made it the easy option.</p>
+    </div>
+    <div class="value" style="background:rgba(61,43,34,.06)">
+      <span style="color:#3d2b22">Shared</span>
+      <p>The kitchen shouldn't run on one person's memory. Now everyone can help carry it.</p>
+    </div>
+    <div class="value" style="background:rgba(107,125,79,.12)">
+      <span style="color:#4d5c37">Sustainable</span>
+      <p>That spinach in the drawer? This time it actually gets eaten.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING CTA -->
+<section id="invite" class="wrap section-cta">
+  <div class="cta-box">
+    <h2>Dinner, already figured out.</h2>
+    <p class="sub">Tonight, tomorrow, and every 6pm after that.</p>
+    <form class="signup on-dark invite-form" data-source="footer-cta" style="width:100%;margin-top:8px" novalidate>
+      <input type="email" name="email" placeholder="you@email.com" autocomplete="email" required>
+      <button type="submit">Request an invite</button>
+    </form>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap footer-top">
+    <div class="footer-brand">
+      <span class="mark" style="width:24px;height:21px">
+        <span class="body" style="border-radius:8px"></span>
+        <span class="foot" style="left:5px;bottom:-4px;width:7px;height:7px;border-radius:0 0 0 5px;transform:skewX(-12deg)"></span>
+        <span class="plate" style="gap:1.5px">
+          <span class="bar" style="width:9px;height:2.5px"></span>
+          <span class="pot" style="width:12px;height:6px;border-radius:1px 1px 5px 5px"></span>
+        </span>
+      </span>
+      <span class="baloo" style="font-weight:700;font-size:17px;letter-spacing:-0.3px">stoveside</span>
+      <span style="font-size:14px;color:#8a7a6d">· stoveside.app</span>
+    </div>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <!--a href="mailto:hello@stoveside.app">hello@stoveside.app</a-->
+      <span style="color:#8a7a6d">© 2026</span>
+    </div>
+  </div>
+  <p class="wrap footer-note">Made by a small team that actually cooks. The dishes are another story.</p>
+</footer>
+
+<script>
+  // Google Apps Script Web App URL — paste the /exec URL from your deployment here.
+  var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJ7IwDd4Kenge6g0hj5XpFxk8R-RWfd5OrOLOhQ2_a4zj_Cfrh--M7zgiUFGuEEXIM/exec';
+
+  document.querySelectorAll('form.invite-form').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = form.querySelector('input[type="email"]');
+      var button = form.querySelector('button');
+      if (!input.checkValidity()) { input.reportValidity(); return; }
+
+      var email = input.value.trim();
+      button.disabled = true;
+      button.textContent = 'Sending…';
+
+      var payload = new URLSearchParams({
+        email: email,
+        source: form.dataset.source || 'landing',
+        ts: new Date().toISOString()
+      });
+
+      var done = function () {
+        form.innerHTML = '<p class="form-done">You\'re on the list. We\'ll email when a spot opens. 🍳</p>';
+      };
+
+      if (!SCRIPT_URL || SCRIPT_URL.indexOf('PASTE_') === 0) {
+        // Backend not wired yet — show success so the page is testable.
+        console.warn('SCRIPT_URL not set — email not stored:', email);
+        done();
+        return;
+      }
+
+      fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: payload })
+        .then(done)
+        .catch(function () {
+          button.disabled = false;
+          button.textContent = 'Try again';
+        });
+    });
+  });
+</script>
+</body>
+</html>
